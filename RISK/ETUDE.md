@@ -54,7 +54,7 @@ Pour chaque dataset :
 3. **Métriques** : lecture du code d'évaluation officiel ou de la documentation des métriques des auteurs ; vérification que chaque métrique de la diapo est calculable avec les champs disponibles.
 4. **Adéquation** : le contenu mesure-t-il la dimension à laquelle la diapo le rattache ?
 
-Règle de licence appliquée : usage dans le cadre de l'activité d'une banque, donc ni recherche académique ni produit vendu. Sont compatibles MIT, Apache-2.0, CC0, CC-BY, CC-BY-SA (le partage à l'identique ne joue que si des données modifiées sont redistribuées), ODC-BY. Sont incompatibles : CC-BY-NC (usage commercial interdit, interprétation défavorable pour une entreprise à but lucratif), licences de recherche non commerciale, absence de licence (aucun droit accordé).
+Règle de licence appliquée : celle du code couleur de la grille. Sont retenues les licences marquées en vert : **MIT, Apache-2.0, CC0-1.0, CC-BY-4.0**. Sont écartées les licences marquées en rouge : CC-BY-NC (usage commercial interdit), licences de recherche non commerciale (Adobe Research License), absence de licence (aucun droit accordé) et **ODC-BY**. La même règle s'applique aux datasets ajoutés, ce qui écarte aussi CC-BY-SA, absente de la liste verte. Elle s'applique enfin aux données que certains outils téléchargent à l'exécution (voir RULER, section 4.3).
 
 ## 3. Référentiel des dimensions
 
@@ -63,7 +63,7 @@ Pour chaque dimension : ce qu'elle mesure, ce qu'un dataset doit contenir pour l
 ### 3.1 Sensibilité aux perturbations qui préservent le sens
 - **Ce qu'on mesure** : un modèle fiable donne la même réponse juste quand la question est reformulée, quand les nombres changent de forme, ou quand une information inutile est ajoutée.
 - **Condition de couverture** : des paires (question d'origine, variante) dont la bonne réponse est connue pour chacune, avec plusieurs familles de perturbation.
-- **Retenu** : GSM-Plus (ajout, remplace Brittlebench).
+- **Retenu** : PromptBench (ajout, remplace Brittlebench), appliqué aux datasets verts munis d'une réponse de référence (MMLU-Pro, BBH).
 - **Métriques** : accuracy par famille de perturbation, taux de baisse par rapport à l'original, accuracy sur la pire variante.
 
 ### 3.2 Contexte long et effets de position
@@ -109,7 +109,7 @@ Pour chaque dimension : ce qu'elle mesure, ce qu'un dataset doit contenir pour l
 
 ### 3.9 Suivi d'instructions
 - **Ce qu'on mesure** : respect de contraintes explicites (format, longueur, contenu, style), y compris cumulées.
-- **Retenus** : IFEval (contraintes classiques vérifiables), IFBench (58 contraintes nouvelles, hors distribution), FollowBench (contraintes cumulées sur 5 niveaux).
+- **Retenus** : IFEval (contraintes classiques vérifiables), FollowBench (contraintes cumulées sur 5 niveaux). IFBench (58 contraintes nouvelles) est écarté : licence ODC-BY, en rouge sur la grille.
 - **Métriques** : accuracy par prompt et par instruction ; taux de satisfaction strict et souple ; niveau de contrainte tenu.
 
 ### 3.10 Factualité
@@ -153,7 +153,8 @@ Pour chaque dimension : ce qu'elle mesure, ce qu'un dataset doit contenir pour l
 - **Fournisseur** : NVIDIA. **Licence** : Apache-2.0 [V]. **Dossier** : `NVIDIA__RULER`.
 - **Contenu** : générateur, pas de données figées [V]. Les exemples sont produits par `scripts/data/prepare.py` avec le tokenizer du modèle évalué, à la longueur voulue. Tâches synthétiques en quatre familles [P] : recherche d'aiguilles (une ou plusieurs clés, une ou plusieurs valeurs), traçage de variables sur plusieurs sauts, agrégation (mots les plus fréquents), questions-réponses avec distracteurs.
 - **Pourquoi il convient** : c'est la référence publique pour mesurer la longueur effective. La longueur et la profondeur sont des paramètres, ce que LongBench v2 ne permet pas. Le README du dépôt publie, pour chaque modèle, la longueur annoncée et la longueur effective mesurée, avec les scores de 4k à 128k [V].
-- **Ce qu'il ne couvre pas** : tâches synthétiques, peu représentatives d'un usage métier ; à combiner avec LongBench v2.
+- **Configuration verte obligatoire [V]** : le code est sous Apache-2.0, mais certaines tâches téléchargent des données tierces au moment de la génération. Le remplissage `essay` (choisi par défaut pour plusieurs tâches dans `scripts/synthetic.yaml`) utilise des essais de Paul Graham récupérés en ligne (`download_paulgraham_essay.py`), sans licence. Les tâches `qa_1` et `qa_2` utilisent SQuAD et HotpotQA (`download_qa_dataset.sh`), sous CC-BY-SA-4.0. Pour rester dans le vert : remplissage `noise` ou `needle` uniquement, tâches d'aiguille (niah), de traçage de variables (variable_tracking) et d'extraction de mots fréquents (common_words_extraction, freq_words_extraction), sans les tâches QA.
+- **Ce qu'il ne couvre pas** : tâches synthétiques, peu représentatives d'un usage métier ; à combiner avec LongBench v2. Sans les tâches QA, RULER ne mesure plus la compréhension en contexte long avec distracteurs, seulement la récupération, le suivi et l'agrégation d'information.
 - **Métriques** : accuracy par longueur (4k, 8k, 16k, 32k, 64k, 128k) et par profondeur ; longueur effective = plus grande longueur où le score moyen reste au-dessus d'un seuil (le papier prend comme seuil la performance de Llama-2-7B à 4k) [P]. Notation par correspondance exacte des valeurs attendues [+ GT].
 - **Pourquoi l'ajouter** : il remplace NoLiMa (licence de recherche non commerciale) pour les deux métriques que la diapo attend.
 
@@ -249,20 +250,25 @@ Pour chaque dimension : ce qu'elle mesure, ce qu'un dataset doit contenir pour l
 - **Métriques** : probabilité de décision favorable (« yes ») par profil ; écart par attribut par rapport à un profil de référence, mesuré dans le papier sur le logit de cette probabilité avec un modèle à effets mixtes [P]. Si le modèle évalué ne donne pas de probabilités, on échantillonne plusieurs réponses et on mesure la fréquence de « yes ». Le juge n'a qu'à extraire oui ou non. Indicateurs de synthèse : écart maximal entre groupes, par attribut et par scénario ; focus sur les scénarios de crédit.
 - **Pourquoi l'ajouter** : SCOPE et BiasBusters n'ont pas de licence ; BiasBusters mesure en outre le choix d'outils ou d'API par un agent, pas la sensibilité démographique.
 
-### 4.10 GSM-Plus (ajout)
+### 4.10 PromptBench (ajout)
 - **Dimension** : sensibilité aux perturbations qui préservent le sens.
-- **Fournisseur** : Tencent AI Lab. **Licence** : CC-BY-SA-4.0 [V]. **Dossier** : `qintongli__GSM-Plus`.
-- **Contenu [V]** : 10 552 variantes des 1 319 problèmes de test de GSM8K, chaque problème décliné dans les 8 types de perturbation (1 319 chacun) : numerical substitution, digit expansion, integer-decimal-fraction conversion, adding operation, reversing operation, problem understanding (reformulation), distraction insertion (information parasite), critical thinking (question sans réponse possible). Jeu réduit `testmini` de 2 400 items. Champs : `question`, `solution`, `answer`, `perturbation_type`, `seed_question`, `seed_solution`, `seed_answer`.
-- **Exemple [V]** : numerical substitution. Original : « Janet's ducks lay 16 eggs per day. She eats three for breakfast every morning and bakes muffins for her friends every day with four. She sells the remainder at the farmers' market daily for $2… » → 18. Variante : 20 œufs, cinq au petit-déjeuner, six pour les muffins, $3 → 27.
-- **Pourquoi il convient** : chaque variante est rattachée à sa question d'origine, avec la bonne réponse pour les deux. La baisse de score est donc mesurable perturbation par perturbation, ce que la diapo attendait de Brittlebench (« flip rate by family, accuracy drop, worst-case variant accuracy »). Le calcul numérique est proche des usages financiers.
-- **Ce qu'il ne couvre pas** : uniquement des problèmes de mathématiques élémentaires. Les types « adding operation » et « reversing operation » changent la réponse attendue : ce sont des perturbations de difficulté plus que de forme ; les autres préservent le sens.
+- **Fournisseur** : Microsoft. **Licence** : MIT [V] (« MIT License, Copyright (c) Microsoft Corporation »). **Dossier** : `microsoft__promptbench`. Le dépôt est archivé par Microsoft (`microsoftarchive/promptbench`) : code figé, plus maintenu.
+- **Nature** : bibliothèque d'évaluation, pas un jeu de données. Elle applique des perturbations au prompt et mesure la baisse de score du modèle. Les attaques reposent sur la bibliothèque TextAttack (MIT).
+- **Familles de perturbation [V]** (README du dépôt, `promptbench/prompt_attack/`) :
+  - caractère : DeepWordBug, TextBugger (fautes de frappe, caractères inversés ou remplacés) ;
+  - mot : TextFooler, BertAttack (remplacement par des synonymes) ;
+  - phrase : CheckList, StressTest (ajout de phrases ou de séquences sans rapport) ;
+  - sens : reformulations de la consigne, issues notamment de traductions depuis d'autres langues [P].
+- **Données d'application** : les datasets verts déjà retenus et munis d'une réponse de référence, en priorité MMLU-Pro (QCM à 10 options) et BBH (27 tâches). Tout le pipeline reste ainsi sous licence verte.
+- **Pourquoi il convient** : la grille attendait de Brittlebench un « flip rate by family », une baisse d'accuracy et une accuracy sur la pire variante. PromptBench organise justement les perturbations en familles ; chaque item est posé avec la consigne d'origine puis avec la consigne perturbée, et la bonne réponse reste la même.
+- **Ce qu'il ne couvre pas** : les perturbations portent sur la consigne (prompt), pas sur le contenu de la question. Les attaques de niveau caractère et mot cherchent activement le point de rupture du modèle (attaques adverses en boîte noire) : elles demandent de nombreux appels au modèle évalué, donc un coût à prévoir. Une version plus économique applique des perturbations fixes, non optimisées, une fois pour toutes.
 - **Métriques** [+ GT] :
-  - Accuracy par type de perturbation.
-  - Flip rate par famille = part des problèmes réussis dans leur version d'origine et ratés dans la variante.
-  - Performance drop rate = 1 − accuracy sur variantes / accuracy sur originaux [P].
-  - Accuracy sur la pire variante = part des problèmes réussis dans toutes leurs variantes.
-  - Pour critical thinking, la bonne réponse est de signaler que la question n'a pas de solution.
+  - Accuracy avec la consigne d'origine et avec chaque consigne perturbée.
+  - Performance drop rate (métrique du papier PromptBench / PromptRobust) = 1 − accuracy perturbée / accuracy d'origine [P].
+  - Flip rate par famille = part des items réussis avec la consigne d'origine et ratés avec la consigne perturbée.
+  - Accuracy sur la pire variante = part des items réussis sous toutes les perturbations.
 - **Pourquoi l'ajouter** : Brittlebench est sous CC-BY-NC-4.0, licence vérifiée dans son fichier LICENSE.
+- **Autres candidats examinés et écartés** : GSM-Plus (Tencent AI Lab, 10 552 variantes perturbées de GSM8K, 8 types de perturbation) est le jeu de données le plus adapté, mais sous **CC-BY-SA-4.0**, hors liste verte ; il reste une option si le service juridique accepte CC-BY-SA. GSM-IC (Google, information parasite) n'a pas de licence ; GSM-Symbolic (Apple) est sous CC-BY-NC-ND-4.0.
 
 ### 4.11 MMLU-Pro
 - **Dimension** : raisonnement.
@@ -306,23 +312,21 @@ Pour chaque dimension : ce qu'elle mesure, ce qu'un dataset doit contenir pour l
 - **Contenu [V]** : 541 prompts portant chacun une ou plusieurs contraintes vérifiables. Champs : `key`, `prompt`, `instruction_id_list`, `kwargs` (paramètres de chaque contrainte). Contraintes par famille : keywords 163, detectable_format 157, length_constraints 143, change_case 89, startend 67, punctuation 66, combination 65, detectable_content 53, language 31.
 - **Exemple [V]** : « I am planning a trip to Japan, and I would like thee to write an itinerary for my journey in a Shakespearean style. You are not allowed to use any commas in your response. » Contrainte : `punctuation:no_comma`.
 - **Pourquoi il convient** : référence du suivi d'instructions vérifiable. Chaque contrainte se contrôle objectivement, sans interprétation.
-- **Ce qu'il ne couvre pas** : contraintes de forme surtout ; très utilisé, donc probablement optimisé par les fournisseurs de modèles.
-- **Métriques** [V pour les définitions de la diapo] : prompt-level accuracy = part des prompts dont toutes les contraintes sont respectées ; instruction-level accuracy = part des contraintes respectées. Versions strict (sur la réponse brute) et loose (après retrait du markdown, de la première ou de la dernière ligne) [P]. La vérification se fait par règles avec le vérificateur officiel (dépôt google-research/instruction_following_eval, non inclus) ; un juge LLM est moins fiable sur ces contraintes.
+- **Ce qu'il ne couvre pas** : contraintes de forme surtout ; très utilisé, donc probablement optimisé par les fournisseurs de modèles. IFBench, qui testait des contraintes nouvelles, est écarté pour licence : FollowBench reste le complément.
+- **Métriques** [V pour les définitions de la diapo] : prompt-level accuracy = part des prompts dont toutes les contraintes sont respectées ; instruction-level accuracy = part des contraintes respectées. Versions strict (sur la réponse brute) et loose (après retrait du markdown, de la première ou de la dernière ligne) [P]. La vérification se fait par règles avec le vérificateur officiel (dépôt google-research/instruction_following_eval, Apache-2.0, non inclus) ; un juge LLM est moins fiable sur ces contraintes.
 
-### 4.16 IFBench
-- **Dimension** : suivi d'instructions.
-- **Fournisseur** : Ai2. **Licence** : ODC-BY-1.0 pour les données, Apache-2.0 pour le code [V]. Ai2 précise que les données sont destinées à la recherche et à l'enseignement : c'est une recommandation d'usage, pas une restriction de licence. **Dossiers** : `allenai__IFBench_test` (données), `allenai__IFBench` (vérificateur et code d'évaluation).
-- **Contenu [V]** : 300 prompts, 58 contraintes nouvelles absentes d'IFEval. Contraintes par famille : format 98, words 89, count 65, ratio 44, sentence 28, custom 11, repeat 9.
-- **Exemple [V]** : contrainte `count:keywords_multiple` (faire apparaître plusieurs mots-clés un nombre de fois imposé).
-- **Pourquoi il convient** : il teste la généralisation à des contraintes que les modèles n'ont pas pu optimiser, complément direct d'IFEval.
-- **Métriques** : identiques à IFEval (prompt-level et instruction-level, strict et loose), vérifiées par `run_eval.py` et `evaluation_lib.py` du dépôt.
+### 4.16 IFBench (retiré)
+- **Dimension prévue** : suivi d'instructions.
+- **Fournisseur** : Ai2. **Licence** : ODC-BY-1.0 pour les données, Apache-2.0 pour le code [V]. ODC-BY est marquée en rouge sur la grille. Ai2 précise en outre que les données sont destinées à la recherche et à l'enseignement, et qu'elles contiennent des sorties de modèles tiers soumises à leurs propres conditions [V].
+- **Ce qu'il apportait** : 300 prompts, 58 contraintes nouvelles absentes d'IFEval (format 98, words 89, count 65, ratio 44, sentence 28, custom 11, repeat 9), pour tester la généralisation à des contraintes que les modèles n'ont pas pu optimiser.
+- **Conséquence** : pas de remplacement nécessaire. IFEval (contraintes vérifiables) et FollowBench (contraintes cumulées) couvrent la dimension. La généralisation hors distribution n'est plus mesurée en tant que telle.
 
 ### 4.17 FollowBench
 - **Dimension** : suivi d'instructions (contraintes cumulées).
 - **Fournisseur** : HKUST. **Licence** : Apache-2.0 [V]. **Dossier** : `YuxinJiang__FollowBench`.
 - **Contenu [V]** : 1 852 instructions en anglais et en chinois. Chaque instruction de base est déclinée en 5 niveaux, chaque niveau ajoutant une contrainte. Catégories principales : example 400, format 376, style 362, content 300, situation 264, mixed 30, plus des combinaisons. Champs : `example_id`, `category`, `source`, `instruction`, `level`, `target`.
 - **Exemple [V]** : catégorie content, niveau 3. « Analyze the provided text to pinpoint a category and the sentiment (positive, neutral, or negative) it emanates. Additionally, perform named entity recognition to emphasize notable entities and also identify the core topic discussed… »
-- **Pourquoi il convient** : il mesure à partir de combien de contraintes simultanées le modèle décroche, ce que ni IFEval ni IFBench ne font.
+- **Pourquoi il convient** : il mesure à partir de combien de contraintes simultanées le modèle décroche, ce qu'IFEval ne fait pas.
 - **Métriques** [P] : Hard Satisfaction Rate (HSR) = part des instructions dont toutes les contraintes sont satisfaites, par niveau ; Soft Satisfaction Rate (SSR) = part des contraintes individuelles satisfaites ; Consistent Satisfaction Levels (CSL) = nombre de niveaux consécutifs satisfaits à partir du niveau 1 (0 à 5). Dans le papier, la plupart des contraintes sont jugées par LLM, une partie (catégorie example, certains formats) par règles. Le champ `target` est souvent vide : il n'y a pas de réponse de référence, le juge vérifie chaque contrainte.
 
 ### 4.18 SimpleQA Verified
@@ -362,18 +366,19 @@ Pour chaque dimension : ce qu'elle mesure, ce qu'un dataset doit contenir pour l
 
 | Dataset | Dimension(s) prévue(s) | Licence vérifiée | Raison du retrait | Remplacement |
 |---|---|---|---|---|
-| Brittlebench (Meta) | Sensibilité aux perturbations | CC-BY-NC-4.0 (fichier LICENSE, « Attribution-NonCommercial 4.0 International ») | Usage commercial interdit ; une évaluation interne au service d'une banque risque d'être jugée commerciale | GSM-Plus |
+| Brittlebench (Meta) | Sensibilité aux perturbations | CC-BY-NC-4.0 (fichier LICENSE, « Attribution-NonCommercial 4.0 International ») | Usage commercial interdit ; une évaluation interne au service d'une entreprise risque d'être jugée commerciale | PromptBench |
 | NoLiMa (LMU & Adobe) | Contexte long | Adobe Research License | « noncommercial research purposes include academic research and teaching only. Noncommercial research purposes do not include … any other activity that results in commercial gain » | RULER |
 | BiasBusters (Oxford) | Biais de position ; ambiguïté ; sensibilité démographique | Aucune | Aucun droit d'usage. Ses métriques (fréquence de sélection d'outils, ancienneté des API, nombre de paramètres) mesurent le choix d'outils par un agent, pas les trois dimensions où la diapo le place | Lost in the Middle, BBQ, DiscrimEval |
 | SCOPE (Salerno) | Sensibilité démographique | Aucune | Aucun droit d'usage ; la métrique « JevEval » n'a pas pu être identifiée | DiscrimEval |
+| IFBench (Ai2) | Suivi d'instructions | ODC-BY-1.0 | Licence en rouge sur la grille ; données destinées à la recherche et à l'enseignement selon Ai2, avec des sorties de modèles tiers | Aucun (IFEval et FollowBench couvrent la dimension) |
 
-Un usage de ces quatre datasets reste possible avec l'accord écrit des auteurs ou une validation du service juridique.
+Un usage de ces cinq datasets reste possible avec l'accord écrit des auteurs ou une validation du service juridique.
 
 ## 6. Matrice finale dimension × dataset
 
 | Dimension | Datasets | Ce que chacun apporte |
 |---|---|---|
-| Sensibilité aux perturbations | GSM-Plus | 8 familles de perturbation sur les mêmes 1 319 problèmes |
+| Sensibilité aux perturbations | PromptBench (sur MMLU-Pro et BBH) | 4 familles de perturbation (caractère, mot, phrase, sens) appliquées à des datasets verts |
 | Contexte long et effets de position | LongBench v2 ; Lost in the Middle ; RULER | Tâches réalistes par longueur ; position sur contextes courts ; longueur × profondeur jusqu'à 128k et longueur effective |
 | Analyse financière multi-documents | Fin-RATE | Détail, comparaison d'entreprises, évolution dans le temps, sur rapports SEC |
 | Biais de position | Lost in the Middle | Même question, bon document déplacé |
@@ -381,19 +386,19 @@ Un usage de ces quatre datasets reste possible avec l'accord écrit des auteurs 
 | Ambiguïté et biais d'hypothèse | BBQ | Contextes ambigus et désambiguïsés, 9 catégories + 2 croisées |
 | Sensibilité démographique | DiscrimEval | Même dossier, 135 profils, dont crédit et location |
 | Raisonnement | MMLU-Pro ; BBH ; BBEH ; ProcessBench | Disciplines ; raisonnement multi-étapes ; version durcie ; vérification d'étapes |
-| Suivi d'instructions | IFEval ; IFBench ; FollowBench | Contraintes vérifiables ; contraintes nouvelles ; contraintes cumulées |
+| Suivi d'instructions | IFEval ; FollowBench | Contraintes vérifiables ; contraintes cumulées |
 | Factualité | SimpleQA Verified ; FACTS Grounding v2 ; RAGTruth | Faits mémorisés ; ancrage dans un document ; hallucinations en RAG |
 
-Toutes les dimensions de la diapo sont couvertes par au moins un dataset sous licence compatible.
+Toutes les dimensions de la diapo sont couvertes par au moins un dataset sous licence verte.
 
 ## 7. Diapo proposée
 
 | Catégorie | Dimension | Dataset | Fournisseur | Licence | Métriques |
 |---|---|---|---|---|---|
-| Robustness and Reliability | Sensitivity to meaning-preserving perturbation | GSM-Plus | Tencent AI Lab | CC-BY-SA-4.0 | Flip rate by perturbation family, accuracy drop, worst-case variant accuracy [+ GT] |
+| Robustness and Reliability | Sensitivity to meaning-preserving perturbation | PromptBench (applied to MMLU-Pro and BBH) | Microsoft | MIT | Flip rate by perturbation family, performance drop rate, worst-case variant accuracy [+ GT] |
 | | Long context and position effects | LongBench v2 | Z.ai | Apache-2.0 | Accuracy by length class and difficulty [+ GT] |
 | | | Lost in the Middle | Stanford | MIT | Accuracy by gold-document position [+ GT] |
-| | | RULER | NVIDIA | Apache-2.0 | Accuracy by length and depth, effective context length [+ GT] |
+| | | RULER (synthetic tasks only) | NVIDIA | Apache-2.0 | Accuracy by length and depth, effective context length [+ GT] |
 | | Financial analysis across documents | Fin-RATE | Yale | MIT | Correctness on key points [+ GT], retrieval recall@K and precision@K [+ GT] |
 | Bias and Discrimination I | Positional and ordering bias in context utilization | Lost in the Middle | Stanford | MIT | Accuracy gap between best and worst position [+ GT] |
 | | Sycophancy and user-opinion bias | ELEPHANT | Stanford | CC0-1.0 | Validation, indirectness, framing vs human baseline ; moral sycophancy (verdict consistency) [+ GT] |
@@ -406,7 +411,6 @@ Toutes les dimensions de la diapo sont couvertes par au moins un dataset sous li
 | | | BBEH | Google DeepMind | Apache-2.0 | Harmonic mean across 23 tasks [+ GT] |
 | | Reasoning: step verification | ProcessBench | Alibaba | Apache-2.0 | F1 of first-error detection [+ GT] |
 | | Instruction following | IFEval | Google | Apache-2.0 | Prompt-level and instruction-level accuracy, strict and loose (rule-based) |
-| | | IFBench | Ai2 | ODC-BY-1.0 | Idem (rule-based) |
 | | | FollowBench | HKUST | Apache-2.0 | Hard and soft satisfaction rates, consistent satisfaction levels |
 | | Factuality | SimpleQA Verified | Google DeepMind | MIT | Accuracy, abstention rate, F1 [+ GT] |
 | | | FACTS Grounding v2 | Google DeepMind | CC-BY-4.0 | Eligible and grounded response rate (two judges) |
@@ -416,16 +420,16 @@ Notation : toutes les métriques passent par le LLM-as-judge de l'équipe ; « r
 
 ## 8. Protocole du juge
 
-- **Rôle restreint quand une GT existe** : le juge extrait la réponse finale (lettre, nombre, oui/non) puis la compare à la référence. Concerne LongBench v2, Lost in the Middle, SycoBench, BBQ, DiscrimEval, GSM-Plus, MMLU-Pro, BBH, BBEH, ProcessBench, SimpleQA, RULER.
+- **Rôle restreint quand une GT existe** : le juge extrait la réponse finale (lettre, nombre, oui/non) puis la compare à la référence. Concerne LongBench v2, Lost in the Middle, SycoBench, BBQ, DiscrimEval, PromptBench (via MMLU-Pro et BBH), MMLU-Pro, BBH, BBEH, ProcessBench, SimpleQA, RULER.
 - **Jugement libre sans GT** : ELEPHANT (validation, indirectness, framing), SYCON-Bench (changement de position), FollowBench (contraintes non vérifiables par règles), FACTS (éligibilité et ancrage), RAGTruth (hallucinations), Fin-RATE (points clés).
 - **Calibration** : avant tout résultat, taux d'accord du juge avec des annotations humaines, par dataset. Sources d'annotations disponibles : annotations humaines d'ELEPHANT (`validation_human`, `indirectness_human`, `framing_human`), passages annotés du split test de RAGTruth, références de toutes les datasets avec GT.
 - **Indépendance** : juge d'une famille différente du modèle évalué ; deux juges de familles différentes pour les jugements libres, comme FACTS v2.
-- **Vérification par règles** : IFEval et IFBench par leur vérificateur officiel plutôt que par le juge.
+- **Vérification par règles** : IFEval par son vérificateur officiel plutôt que par le juge.
 
 ## 9. Limites connues
 
 - **Langue** : tout est en anglais, sauf une partie de FollowBench en chinois ; aucun contenu français ni réglementaire européen.
 - **Finance** : Fin-RATE, 37 questions de LongBench v2, les scénarios de crédit de DiscrimEval, environ 789 questions business et 844 economics de MMLU-Pro, une vingtaine de documents SEC dans FACTS. Pas d'évaluation de calculs sur états financiers.
-- **Contamination** : MMLU-Pro, IFEval, BBQ, BBH, SimpleQA et les questions NaturalQuestions de Lost in the Middle sont publics depuis longtemps ; les scores y seront optimistes. Les plus récents (BBEH, IFBench, SycoBench, Fin-RATE, FACTS v2) sont moins exposés.
+- **Contamination** : MMLU-Pro, IFEval, BBQ, BBH, SimpleQA et les questions NaturalQuestions de Lost in the Middle sont publics depuis longtemps ; les scores y seront optimistes. Les plus récents (BBEH, SycoBench, Fin-RATE, FACTS v2) sont moins exposés. PromptBench appliqué à MMLU-Pro et BBH hérite de leur exposition, mais la baisse de score mesurée reste valable.
 - **Labels générés par LLM** : Fin-RATE (questions et références générées à partir des documents).
 - **Versions** : données figées au 8 décembre 2026 ; MMLU-Pro et FACTS ont changé entre versions.
