@@ -1,0 +1,16 @@
+name: IFBench
+description: >
+  IFBench measures how well language models generalize to precise, verifiable
+  output constraints they have not seen in training. It pairs 300 single-turn
+  prompts from held-out WildChat conversations with 58 new out-of-domain
+  constraints (counting, formatting, sentence, word and custom rules; one or two
+  per prompt), each checked by a verification function. The headline metric is
+  prompt-level loose accuracy: a prompt counts as correct only if every one of
+  its constraints is satisfied under loose verification, which also accepts the
+  response with markdown asterisks or its first/last line removed. Reported as a
+  percentage (0-100), higher is better.
+
+tasks:
+  - id: prompt_level_loose
+    config: default
+    split: train
