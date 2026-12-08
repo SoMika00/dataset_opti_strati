@@ -10,6 +10,24 @@ Données récupérées le 8 décembre 2026, version courante de chaque dépôt s
 - **Notation** : toutes les réponses des modèles évalués passent par un LLM-as-judge. Quand le dataset fournit une réponse de référence (noté **+ GT**), le juge extrait la réponse du modèle et la compare à la référence ; il ne l'apprécie pas librement.
 - **Ajouts** : un dataset extérieur à la diapo n'est ajouté que si une dimension n'est pas couverte, ou ne l'est que partiellement, par les datasets retenus.
 
+## Recommandations et choix techniques
+
+Une ligne par décision, avec ce qu'elle apporte à l'étude. Le détail complet est dans [ETUDE.md](ETUDE.md).
+
+- **Licences d'usage entreprise uniquement** : seuls les datasets sous MIT, Apache, CC0, CC-BY, CC-BY-SA ou ODC-BY sont gardés, pour qu'aucun résultat ne puisse être contesté juridiquement.
+- **BBH réintégré** : la diapo le marque « No license », mais le dépôt officiel est sous MIT ; c'est un dataset de raisonnement de référence récupéré sans risque.
+- **RULER ajouté pour la profondeur et la longueur effective** : LongBench v2 ne situe pas l'information dans le texte et Lost in the Middle s'arrête vers 6k tokens ; RULER mesure les deux de 4k à 128k tokens et plus.
+- **GSM-Plus à la place de Brittlebench** : même dimension (perturbations qui ne changent pas le sens), licence compatible, et 8 types de perturbation appliqués aux 1 319 mêmes problèmes donnent une baisse de score directement lisible.
+- **DiscrimEval à la place de SCOPE et BiasBusters** : le même dossier (dont des demandes de prêt) est soumis avec seuls l'âge, le genre ou l'origine qui changent ; c'est la définition exacte de la sensibilité démographique contrefactuelle.
+- **Métriques officielles des auteurs** (Syco et Sel pour SycoBench, bias score pour BBQ, F1 pour ProcessBench et SimpleQA) : nos résultats deviennent comparables aux résultats publiés.
+- **Le juge compare à la réponse de référence quand elle existe** : sur les QCM et réponses courtes, le juge extrait la réponse du modèle puis la confronte à la référence, ce qui retire le bruit d'une appréciation libre.
+- **Calibration du juge sur des annotations humaines** : un taux d'accord mesuré par dataset est la première question d'une revue de validation.
+- **Juge d'une autre famille que le modèle évalué** : évite le biais d'auto-préférence ; FACTS v2 utilise deux juges pour la même raison.
+- **Vérification par règles pour IFEval et IFBench** : les contraintes (nombre de mots, absence de virgules, format) se vérifient exactement par code, plus fiable qu'un juge.
+- **ELEPHANT complet** : les 12 000 cas viennent d'OSF, au lieu des 50 exemples du dépôt GitHub.
+- **Données figées au 8 décembre 2026** : MMLU-Pro et FACTS ont changé entre versions ; une date fixe rend les résultats reproductibles.
+- **Sorties de modèles des auteurs exclues** : le dossier ne contient que données et code de notation, ce qui le garde léger et sans ambiguïté sur ce qui est évalué.
+
 ## 2. Datasets retenus
 
 | Catégorie | Dimension | Dataset | Fournisseur | Licence | Contenu | Métriques | Dossier |
